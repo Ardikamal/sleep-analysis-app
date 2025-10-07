@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sleep Predictor: Tidur vs. Screen Time</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 50%, #16213e 100%); /* Tema malam biru-hitam */
+            color: #ffffff !important; /* Semua font putih terang */
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container-fluid { padding: 20px; }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { color: #4ecdc4; font-weight: bold; text-shadow: 0 0 10px rgba(78, 205, 196, 0.5); }
+        .header p { color: #f8f9fa; font-size: 1.1em; } /* Putih terang */
+        .card { 
+            background: rgba(255, 255, 255, 0.1); 
+            border: none; 
+            border-radius: 15px; 
+            backdrop-filter: blur(10px); 
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); 
+            margin-bottom: 20px; 
+            transition: transform 0.3s ease; 
+            color: #ffffff !important; /* Card text putih */
+        }
+        .card:hover { transform: translateY(-5px); }
+        .card-header { 
+            background: linear-gradient(45deg, #4ecdc4, #44a08d); 
+            color: #ffffff !important; 
+            border-radius: 15px 15px 0 0; 
+            font-weight: bold; 
+        }
+        .card-body { color: #ffffff !important; } /* Pastikan body card putih */
+        .form-label, .text-muted, small { color: #f8f9fa !important; } /* Label dan small text putih terang */
+        .form-range { height: 30px; }
+        .form-range::-webkit-slider-thumb { background: #4ecdc4; }
+        .btn-primary { 
+            background: linear-gradient(45deg, #4ecdc4, #44a08d); 
+            border: none; 
+            border-radius: 25px; 
+            padding: 12px 30px; 
+            font-weight: bold; 
+            color: #ffffff !important; /* Button text putih */
+            transition: all 0.3s; 
+        }
+        .btn-primary:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(78, 205, 196, 0.4); }
+        #result { 
+            display: none; 
+            animation: fadeIn 0.5s ease-in; 
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .health-badge { 
+            padding: 10px 20px; /* Lebih besar untuk ikon */
+            border-radius: 25px; 
+            font-weight: bold; 
+            margin: 10px auto; /* Centered */
+            display: block; /* Block untuk centering mudah */
+            color: #ffffff !important; /* Semua badge text putih terang */
+            text-align: center;
+            max-width: fit-content;
+        }
+        .badge-good { background: #28a745; } /* Hijau dengan white text */
+        .badge-warning { background: #ffc107; color: #ffffff !important; } /* Kuning dengan white text (override dark) */
+        .badge-marginal { background: #fd7e14; } /* Orange dengan white text */
+        .health-advice { 
+            background: rgba(255, 255, 255, 0.05); 
+            padding: 15px; 
+            border-radius: 10px; 
+            border-left: 4px solid #4ecdc4; 
+            margin-top: 10px; 
+            color: #f8f9fa !important; /* Advice text putih terang */
+            text-align: center; /* Centered text */
+        }
+        .plot-card img { 
+            border-radius: 10px; 
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2); 
+            max-width: 100%; 
+            height: auto; 
+        }
+        .footer { text-align: center; margin-top: 30px; color: #f8f9fa !important; font-size: 0.9em; }
+        .icon { 
+            margin-right: 8px; 
+            color: #4ecdc4; /* Warna aksen tema untuk ikon */
+            font-size: 1.2em; /* Lebih besar */
+            transition: color 0.3s; 
+        }
+        .icon:hover { color: #ffffff; } /* Hover white untuk interaktif */
+        .fs-icon { font-size: 1.5em; } /* Custom class untuk ikon lebih besar di badge */
+        #healthAdvice { text-align: center; } /* Overall centering untuk health section */
+
+        /* CSS Baru: Animasi Pop-Up Modal */
+        .modal-content {
+            background: rgba(255, 255, 255, 0.15); /* Glassmorphism gelap */
+            border: none;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            color: #ffffff !important;
+            animation: modalPopUp 0.5s ease-out; /* Animasi scale dari tengah */
+        }
+        @keyframes modalPopUp {
+            from {
+                opacity: 0;
+                transform: scale(0.5) translateY(-50px); /* Mulai kecil & naik dari atas */
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .modal-header, .modal-body, .modal-footer {
+            border: none;
+            color: #ffffff !important;
+        }
+        .modal-header {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            border-radius: 20px 20px 0 0;
+        }
+        .modal-title { color: #ffffff !important; font-weight: bold; }
+        .modal-body { text-align: center; padding: 20px; }
+        .modal-footer .btn-close { filter: invert(1); } /* Close button putih */
+        .warning-icon { 
+            font-size: 3em; 
+            color: #ffc107; 
+            text-shadow: 0 0 15px rgba(255, 193, 7, 0.5); /* Glow kuning */
+            animation: pulseWarning 1s infinite; /* Pulse untuk peringatan */
+        }
+        .extreme-icon { 
+            font-size: 3em; 
+            color: #dc3545; 
+            text-shadow: 0 0 20px rgba(220, 53, 69, 0.6); /* Glow merah */
+            animation: shakeWarning 0.5s ease-in-out infinite; /* Shake untuk ekstrem */
+        }
+        @keyframes pulseWarning { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        @keyframes shakeWarning { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .modal-badge { 
+            padding: 8px 16px; 
+            border-radius: 20px; 
+            font-weight: bold; 
+            color: #ffffff !important; 
+            display: inline-block; 
+            margin: 10px 0; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- Header -->
+        <div class="header">
+            <h1><i class="fas fa-moon fs-icon icon"></i> Sleep Predictor</h1> <!-- Ikon lebih besar -->
+            <p>Prediksi durasi tidur berdasarkan screen time ponsel. Model: Regresi Linear (R² ~0.5). Kurangi gadget untuk tidur lebih baik! 🌙📱</p>
+        </div>
+
+        <!-- Input Card -->
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-mobile-alt fs-icon icon"></i> Input Durasi Screen Time <!-- Ikon lebih bagus -->
+                    </div>
+                    <div class="card-body text-center">
+                        <form id="predictForm">
+                            <div class="mb-3">
+                                <label for="screen_time" class="form-label">
+                                    <i class="fas fa-clock fs-icon icon"></i> Durasi (menit): <span id="screenValue" class="badge bg-light text-dark fs-5">60</span> <!-- Value badge tetap, tapi konteks putih -->
+                                </label>
+                                <input type="range" class="form-range" id="screen_time" name="screen_time" min="0" max="240" value="60" step="5">
+                                <small class="text-muted">0 - 240 menit (4 jam)</small>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-search fs-icon icon"></i> Prediksi Tidur <!-- Ikon search lebih besar -->
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hasil Card (Muncul setelah predict) -->
+        <div id="result" class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-line fs-icon icon"></i> Hasil Prediksi <!-- Ikon chart lebih bagus -->
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 text-center"> <!-- Centered per kolom -->
+                                <h5><i class="fas fa-bed fs-icon icon"></i> Prediksi Durasi Tidur</h5> <!-- Ikon bed -->
+                                <h3 id="predictionText" class="text-primary fw-bold"></h3>
+                            </div>
+                            <div class="col-md-6 text-center">
+                                <h5><i class="fas fa-info-circle fs-icon icon"></i> Info Model</h5> <!-- Ikon info -->
+                                <p id="modelInfo" class="text-light"></p> <!-- Putih terang -->
+                            </div>
+                        </div>
+                        <hr class="border-light"> <!-- Garis putih untuk kontras -->
+                        <div id="healthAdvice">
+                            <!-- Saran kesehatan akan dimasukkan di sini via JS – sekarang centered -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plot Card -->
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card plot-card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-scatter fs-icon icon"></i> Visualisasi Regresi Linear <!-- Ikon scatter -->
+                    </div>
+                    <div class="card-body text-center">
+                        <img src="{{ url_for('static', filename='regression_plot.png') }}" alt="Scatter Plot Regresi" onerror="this.outerHTML='<p class=\'text-light\'>Plot tidak tersedia. Jalankan training ulang.</p>'">
+                        <small class="text-light">Hubungan negatif: Semakin lama screen time, semakin pendek tidur.</small> <!-- Putih terang -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p><i class="fas fa-copyright icon"></i> Dataset dari Kaggle | Model ML dengan scikit-learn | Dibuat untuk edukasi kesehatan tidur by Ardi Kamal Karima. © 2025</p> <!-- Tambah ikon copyright -->
+        </div>
+    </div>
+
+    <!-- Modal Pop-Up Peringatan Baru (Centered & Animasi) -->
+    <div class="modal fade" id="warningModal" tabindex="-1" aria-labelledby="warningModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"> <!-- Centered vertically & horizontally -->
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="warningModalLabel">
+                        <i class="fas fa-exclamation-triangle warning-icon me-2"></i> Peringatan Kesehatan Tidur!
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <span id="modalBadge" class="modal-badge badge-warning"></span> <!-- Badge dinamis -->
+                    <p id="modalAdvice" class="mt-3 text-light"></p> <!-- Saran singkat -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Tutup & Lanjutkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Update slider value real-time
+        const slider = document.getElementById('screen_time');
+        const valueDisplay = document.getElementById('screenValue');
+        slider.oninput = function() {
+            valueDisplay.textContent = this.value;
+        };
+
+        // Handle form submit
+        document.getElementById('predictForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const screenTime = document.getElementById('screen_time').value;
+            const resultDiv = document.getElementById('result');
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `screen_time=${screenTime}`
+                });
+                const data = await response.json();
+                
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+                
+                // Tampilkan prediksi
+                document.getElementById('predictionText').innerHTML = 
+                    `<i class="fas fa-bed fs-icon icon"></i> ${data.predicted_sleep} jam`;
+                document.getElementById('modelInfo').innerHTML = 
+                    `${data.interpretation}`;
+                
+                // Saran kesehatan dengan badge centered dan ikon lebih bagus
+                const adviceDiv = document.getElementById('healthAdvice');
+                let badgeClass = data.predicted_sleep < 6 ? 'badge-warning' : 
+                                 (data.predicted_sleep >= 7 ? 'badge-good' : 'badge-marginal');
+                let badgeIcon = data.predicted_sleep < 6 ? 'fa-exclamation-triangle' : 
+                                (data.predicted_sleep >= 7 ? 'fa-check-circle' : 'fa-info-circle'); // Ikon sesuai kategori
+                adviceDiv.innerHTML = `
+                    <h5 class="text-center"><i class="fas fa-heartbeat fs-icon icon"></i> Status Kesehatan Tidur</h5>
+                    <span class="health-badge ${badgeClass} fs-icon">
+></i> ${data.health_category}
+                    </span>
+                    <div class="health-advice">
+                        ${data.health_advice}
+                    </div>
+                `;
+
+                // Show modal if sleep < 6
+                if (data.predicted_sleep < 6) {
+                    document.getElementById('modalBadge').className = `modal-badge ${badgeClass}`;
+                    document.getElementById('modalBadge').innerHTML = `<i class="fas ${badgeIcon}"></i> ${data.health_category}`;
+                    document.getElementById('modalAdvice').innerHTML = data.health_advice;
+                    const modal = new bootstrap.Modal(document.getElementById('warningModal'));
+                    modal.show();
+                }
+
+                // Show result
+                resultDiv.style.display = 'block';
+
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
